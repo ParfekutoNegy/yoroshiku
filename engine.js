@@ -4,6 +4,12 @@ export const FINAL_WINDOW_MS = 20000;
 const MIN_WORD_CARDS = 3;
 const MIN_KANJI_CARDS = 2;
 const SMALL_KANA = { "つ": "っ", "や": "ゃ", "ゆ": "ゅ", "よ": "ょ" };
+const DEFINITION_PRIORITY = {
+  needs_review: 0,
+  draft: 1,
+  reviewed: 2,
+  reviewed_common: 3,
+};
 
 function readingVariants(reading) {
   let variants = [""];
@@ -32,10 +38,30 @@ export function cpuAnswerDelay(difficulty, random = Math.random) {
 export const SPECIALS = new Map([
   ["夜露死苦", { reading: "よろしく", label: "宜しく", meaning: "あいさつやお願いをするときに使う言葉。" }],
   ["愛羅武勇", { reading: "アイラブユー", label: "I love you", meaning: "「あなたを愛しています」という気持ちを伝える言葉。" }],
-  ["喧嘩上等", { reading: "けんかじょうとう", label: "喧嘩上等", meaning: "喧嘩なら受けて立つ、という強気な言い回し。" }],
 ]);
 
 export const choose = (items, random = Math.random) => items[Math.floor(random() * items.length)];
+
+function answerPriority(answer) {
+  return answer.special
+    ? DEFINITION_PRIORITY.reviewed_common
+    : DEFINITION_PRIORITY[answer.quality] ?? DEFINITION_PRIORITY.draft;
+}
+
+export function chooseCpuMove(moves, random = Math.random) {
+  let bestPriority = DEFINITION_PRIORITY.needs_review;
+  let candidates = [];
+  for (const move of moves) {
+    const priority = answerPriority(move.answer);
+    if (priority === DEFINITION_PRIORITY.needs_review || priority < bestPriority) continue;
+    if (priority > bestPriority) {
+      bestPriority = priority;
+      candidates = [];
+    }
+    candidates.push(move);
+  }
+  return candidates.length ? choose(candidates, random) : undefined;
+}
 
 export function makeDeck(cards, random = Math.random) {
   const deck = [];
@@ -60,8 +86,8 @@ export function makeTrie(words, details) {
       if (!node.children.has(kana)) node.children.set(kana, { children: new Map() });
       node = node.children.get(kana);
     }
-    const [label, meaning, language] = details[reading] ?? [spellings[0], "", "ja"];
-    node.answer = { reading, label, meaning, language };
+    const [label, meaning, language, quality = "draft"] = details[reading] ?? [spellings[0], "", "ja"];
+    node.answer = { reading, label, meaning, language, quality: meaning ? quality : "needs_review" };
   }
   return root;
 }
@@ -96,9 +122,11 @@ export function checkAnswer(cards, trie) {
     }
     nodes = next;
   }
-  for (const node of nodes) {
-    if (node.answer) return node.answer;
+  let bestAnswer;
+  for (const { answer } of nodes) {
+    if (answer && (!bestAnswer || answerPriority(answer) > answerPriority(bestAnswer))) bestAnswer = answer;
   }
+  if (bestAnswer) return bestAnswer;
   return { error: "選んだ読みで作れる名詞が辞書にありません。" };
 }
 
@@ -111,16 +139,15 @@ export function findMoves(board, trie) {
   const wilds = groups.get(WILD) ?? [];
   const decorations = wilds.length >= 2 ? wilds.slice(0, 2) : [];
   groups.delete(WILD);
-  const moves = [];
-  const seen = new Set();
+  const moves = new Map();
   const path = [];
   function add(cards, answer) {
     if (!hasEnoughCards(cards.length + decorations.length, cards.length)) return;
     const key = cards.map(card => card.symbol).join("");
-    if (seen.has(key)) return;
-    seen.add(key);
+    const previous = moves.get(key);
+    if (previous && (previous.answer.special || answerPriority(previous.answer) >= answerPriority(answer))) return;
     const played = decorations.length ? [decorations[0], ...cards, decorations[1]] : [...cards];
-    moves.push({ cards: played, answer });
+    moves.set(key, { cards: played, answer });
   }
   for (const [spelling, special] of SPECIALS) {
     const counts = new Map();
@@ -150,5 +177,5 @@ export function findMoves(board, trie) {
     }
   }
   walk(trie);
-  return moves;
+  return [...moves.values()];
 }

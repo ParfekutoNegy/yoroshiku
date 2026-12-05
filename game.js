@@ -1,8 +1,8 @@
-import { WILD, WINDOW_MS, FINAL_WINDOW_MS, hasEnoughCards, choose, makeDeck, makeTrie, checkAnswer, findMoves, cpuAnswerDelay } from "./engine.js";
+import { WILD, WINDOW_MS, FINAL_WINDOW_MS, hasEnoughCards, chooseCpuMove, makeDeck, makeTrie, checkAnswer, findMoves, cpuAnswerDelay } from "./engine.js";
 
 const $ = id => document.getElementById(id);
 const CPU_NAMES = {
-  strong: ["タケル", "リュウジ", "レイカ"],
+  strong: ["タケル", "リュウジ", "レイナ"],
   medium: ["ヒロキ", "マコト", "ツヨシ"],
   weak: ["テッペイ", "アヤ", "ノブオ"],
 };
@@ -142,7 +142,7 @@ function openWindow() {
   const now = performance.now();
   roundMs = deck.length ? WINDOW_MS : FINAL_WINDOW_MS;
   deadline = now + roundMs;
-  cpuMove = choose(moves);
+  cpuMove = chooseCpuMove(moves);
   cpuAt = cpuMove ? now + cpuAnswerDelay(cpuDifficulty) : Infinity;
   clock(now);
 }
@@ -152,7 +152,9 @@ function showReveal(player, points, spelling, answer) {
   ui.revealedWord.textContent = spelling;
   ui.revealedReading.textContent = answer.reading;
   ui.revealedSpelling.textContent = answer.label;
-  ui.revealedMeaning.textContent = answer.meaning;
+  ui.revealedMeaning.textContent = answer.quality === "needs_review"
+    ? "辞書に登録されている名詞です。意味の説明は確認中です。"
+    : answer.meaning;
   ui.timer.textContent = "正解";
   ui.bar.style.width = "0";
   ui.wordReveal.showModal();

@@ -8,7 +8,7 @@ from sys import argv
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-CARDS = json.loads((ROOT / "cards.json").read_text())
+CARDS = json.loads((ROOT / "cards.json").read_text(encoding="utf-8"))
 CAPACITY = tuple(values[0] for values in CARDS.values())
 NOUN = {
     "noun (common) (futsuumeishi)",
@@ -88,18 +88,18 @@ def build(entries):
     return {
         kana: sorted(variants, key=lambda word: not variants[word])[:6]
         for kana, variants in sorted(words.items())
-    }, definitions
+    }, definitions, words
 
 
 with gzip.open(argv[1], "rb") as source:
-    result, definitions = build(ElementTree.parse(source).getroot())
+    result, definitions, priorities = build(ElementTree.parse(source).getroot())
 output = ROOT / "nouns.json"
-output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
+output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 print(f"{len(result)} readings, {output.stat().st_size} bytes")
 
 # A Japanese explanation may also choose a familiar homophone from the valid spellings.
 japanese = {}
-for line in (ROOT / "scripts/definitions-ja.tsv").read_text().splitlines():
+for line in (ROOT / "scripts/definitions-ja.tsv").read_text(encoding="utf-8").splitlines():
     kana, spelling, meaning = line.split("\t")
     if spelling in result.get(kana, []):
         japanese[kana] = [spelling, meaning, "ja"]
@@ -107,11 +107,12 @@ for line in (ROOT / "scripts/definitions-ja.tsv").read_text().splitlines():
 details = {}
 for kana, spellings in result.items():
     if kana in japanese:
-        details[kana] = japanese[kana]
+        spelling, meaning, language = japanese[kana]
+        details[kana] = [spelling, meaning, language, priorities[kana][spelling]]
         continue
     spelling = next((word for word in spellings if word in definitions[kana]), spellings[0])
-    details[kana] = [spelling, definitions[kana].get(spelling, ""), "en"]
+    details[kana] = [spelling, definitions[kana].get(spelling, ""), "en", priorities[kana][spelling]]
 
 details_file = Path(argv[2]) if len(argv) > 2 else ROOT / "word-details-source.json"
-details_file.write_text(json.dumps(details, ensure_ascii=False, separators=(",", ":")) + "\n")
+details_file.write_text(json.dumps(details, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 print(f"{len(japanese)} Japanese explanations, {sum(bool(v[1]) for v in details.values())} total")
