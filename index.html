@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="場の漢字を選び、読みをつないで単語を取る早取りカードゲーム。">
+<title>夜露死苦｜漢字早取り</title>
+<link rel="stylesheet" href="style.css">
+<script src="game.js" type="module"></script>
+</head>
+<body>
+<main class="layout">
+  <header class="hero">
+    <div><p class="subtitle">漢字早取上等</p><h1>夜露死苦</h1></div>
+    <button id="start" class="primary" disabled>読み込み中</button>
+  </header>
+  <div class="difficulty">
+    <label for="difficulty">CPUの強さ</label>
+    <select id="difficulty">
+      <option value="strong">幹部</option>
+      <option value="medium" selected>中堅</option>
+      <option value="weak">下っ端</option>
+    </select>
+  </div>
+  <section aria-label="得点">
+    <ul class="scores" id="scores"></ul>
+  </section>
+  <section class="table" aria-labelledby="board-heading">
+    <div class="table-header">
+      <h2 id="board-heading">場のカード</h2>
+      <div class="counters"><span>山札 <b id="remaining">54</b> 枚</span><span id="timer">待機中</span></div>
+    </div>
+    <div class="track" aria-hidden="true"><div id="bar"></div></div>
+    <div id="board" class="board" aria-label="場のカード一覧"></div>
+    <p id="status" class="status" role="status">カードと辞書を読み込んでいます。</p>
+    <div class="answer">
+      <div class="selection"><span id="selected">カードを順番に選ぶ</span><span id="reading"></span></div>
+      <div class="controls">
+        <button id="undo" disabled>一つ戻す</button>
+        <button id="clearSelection" type="button" disabled>全て消す</button>
+        <button id="submit" class="primary" disabled>回答する</button>
+      </div>
+    </div>
+  </section>
+  <dialog id="wordReveal" class="word-reveal" aria-labelledby="revealedWord" aria-describedby="revealedReading revealedSpelling revealedMeaning">
+    <div class="word-reveal-panel">
+      <p id="revealedPlayer" class="revealed-player"></p>
+      <p id="revealedWord" class="revealed-word"></p>
+      <p id="revealedReading" class="revealed-reading"></p>
+      <p id="revealedSpelling" class="revealed-spelling"></p>
+      <p id="revealedMeaning" class="revealed-meaning"></p>
+      <button type="button" id="continueRound" class="primary" autofocus>次へ進む</button>
+    </div>
+  </dialog>
+  <div class="below">
+    <details open>
+      <summary>遊び方</summary>
+      <ol>
+        <li>カードを読み順にタップし、3枚以上で名詞を作って「回答する」を押します。</li>
+        <li>「つ・や・ゆ・よ」は「っ・ゃ・ゅ・ょ」としても読めます。</li>
+        <li>正解した人がカードを獲得します。獲得したカード1枚につき1点です。</li>
+        <li>場が5枚未満なら山札から補充し、15秒間正解が出なければ1枚追加します。</li>
+        <li>卍は山札に8枚あります。場に2枚以上あれば言葉の前後に1枚ずつ置けます。「卍 威死 卍（いし）」は4枚の回答で、4点となります。</li>
+        <li>山札が空になったあとも最後の場で回答できます。合計得点が最も高い人が勝ちです。</li>
+      </ol>
+    </details>
+    <section class="history" aria-labelledby="history-heading">
+      <h2 id="history-heading">決闘記録</h2>
+      <ol id="log" reversed><li>決闘前</li></ol>
+    </section>
+  </div>
+  <footer>名詞辞書は <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a> を使用。© James William Breen / EDRDG。一部の日本語語義は <a href="https://ja.wiktionary.org/">日本語版ウィクショナリー</a> 由来。<a href="https://www.edrdg.org/edrdg/licence.html">利用条件</a>・<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
+</main>
+</body>
+</html>
